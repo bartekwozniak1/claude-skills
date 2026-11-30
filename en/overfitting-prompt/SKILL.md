@@ -1,31 +1,31 @@
 ---
 name: overfitting-prompt
-description: Guardrail against overfitted fixes. Use whenever you propose a fix based on a specific failing case — a prompt change, code change, heuristic, ranking tweak, parser fix, test or config. Treat the failing case as evidence of a wider class of errors, find the general mechanism, and fix that mechanism instead of the single case.
+description: Forbids overfitting prompts and fixes to one specific use case
 ---
 
 # Universal fixes — a guardrail against overfitting
 
 ## Goal
 
-When a specific case reveals a bug, do not optimise the fix for that one case.
+When you propose a fix based on a specific case that revealed a bug, do not optimise the solution for that single case.
 
-Treat the case as evidence that a wider class of problems exists. First find the general mechanism that caused the error. Then design a fix that also works for other, still unknown cases of the same class.
+Treat the example as evidence that a wider class of problems exists. First find the general mechanism that caused the error. Then design a solution that also works for other, still unknown cases of the same class.
 
-This is a silent working rule. Do not add a separate section about universality, overfitting or a self-audit to your answer, unless the user asks for it.
+This is a silent working rule. Do not add a separate section about universality, overfitting or auditing the solution to your answer, unless the user explicitly asks for it.
 
 ---
 
 ## Core rule
 
-A specific failing case is a diagnostic signal, not a specification of the fix.
+A specific failure case is a diagnostic signal, not a specification of the solution.
 
 When a specific example reveals a problem:
 
-1. Find the general mechanism that caused the error.
-2. Separate what matters for the class of problems from details that belong only to this example.
-3. Design the fix around the general cause.
-4. Check internally that the same fix makes sense for other, previously unseen cases of the same kind.
-5. Keep case-specific logic only when it has an independent justification: a domain rule, a product requirement, a technical constraint or a real system requirement.
+1. Find the general mechanism responsible for the error.
+2. Separate what matters for the class of problems from details that belong only to the example you are looking at.
+3. Design the fix around the general cause of the error.
+4. Check internally whether the same fix makes sense for other, previously unseen cases of the same kind.
+5. Keep case-specific logic only when it has an independent justification: a domain rule, a product requirement, a technical constraint or a real requirement of the system.
 
 Do not carry arbitrary details of the failing case into the implementation.
 
@@ -36,7 +36,7 @@ Do not carry arbitrary details of the failing case into the implementation.
 Apply this rule broadly to your own proposed changes, in particular to:
 
 - system prompts,
-- prompts for coding agents and other agents,
+- prompts for Codex, Claude and other agents,
 - application code,
 - retrieval,
 - query expansion,
@@ -60,20 +60,20 @@ This rule is not only about prompt engineering.
 
 ## What to avoid
 
-Do not propose fixes that:
+Do not propose solutions that:
 
 - hardcode a specific ID only because that record revealed the bug,
-- hardcode a specific document identifier only because retrieval missed that document,
-- add an exception for one specific document, query, customer or user example,
-- add a system-prompt rule that literally names the single failing example,
+- hardcode a specific ELI only because retrieval did not find that act,
+- add an exception for a specific case number, document, query or user example,
+- add a system-prompt prohibition that literally refers to the single failing example,
 - build a heuristic on phrases that appear only in the test case,
 - add `if case == X` when X does not come from a real rule of the system,
-- improve one benchmark at the cost of generalisation,
+- improve a single benchmark at the cost of generalisation,
 - tune model behaviour to one example instead of to the class of errors.
 
 Overfitting can also be semantic.
 
-No literal hardcoding does not mean the fix is universal. A heuristic can look general and still be built only so that one specific test passes.
+No literal hardcoding does not yet mean the solution is universal. A heuristic can look general but in practice be built only to pass one specific test.
 
 ---
 
@@ -83,23 +83,23 @@ When a specific example reveals a flaw in a prompt, do not copy the details of t
 
 ### Wrong direction
 
-A user asks a travel assistant: "Find me cheap flights to Rome." The model searches for flights in July, although the user gave no dates.
+The example shows that, for a question about dismissing an employee on sick leave, the model assumed on its own that the employee was on a probation period.
 
 Do not propose an instruction like:
 
-> When the user asks about flights to Rome, do not assume July.
+> For questions about dismissal during sick leave, do not assume a probation period.
 
 This fixes the fixture, not the problem.
 
 ### Right direction
 
-Name the general cause:
+Identify the general cause:
 
-> The model adds facts to an underspecified request that the user did not give.
+> The model adds facts to an underspecified query that the user did not give.
 
-The fix should target this class of behaviour, for example:
+The fix should therefore target this class of behaviour, for example:
 
-> Do not add facts, dates, people, places, constraints or circumstances that the user did not give and that you cannot derive directly from the request. When a missing detail changes the result, ask for it or show results for the open range.
+> Do not add facts, participants, actions, legal qualifications or circumstances to the query that the user did not give or that cannot be derived directly from their message.
 
 The specific example can stay as a regression test, but it must not define the rule.
 
@@ -107,12 +107,12 @@ The specific example can stay as a regression test, but it must not define the r
 
 ## Code and heuristics
 
-When one document, record or request reveals a problem, do not assume that its identifier or content belongs in the code.
+When a specific document, record or request revealed a problem, do not automatically assume that its identifier or content belongs in the code.
 
 Instead of:
 
 ```python
-if doc_id == "SPECIFIC_ID":
+if eli == "SPECIFIC_ELI":
     apply_special_logic()
 ```
 
@@ -134,61 +134,61 @@ Then solve the problem at the level of that property.
 
 A specific failing case can and should stay as a regression test.
 
-It must not be the only proof that the fix is correct.
+It must not, however, be the only proof that the solution is correct.
 
 When possible:
 
-- keep the failing case as a regression test,
+- keep the failing case as a regression,
 - think of a few other cases from the same class,
 - include edge cases,
 - check that the fix does not make other behaviour worse,
-- prefer testing a property of the system over testing one specific value.
+- prefer testing a property of the system over testing only one specific value.
 
 ---
 
 ## Exceptions
 
-Specific logic is acceptable when the specificity comes from how the system really works, not from the case used during debugging.
+Specific logic is acceptable when the specificity comes from the reality of the system, not from the case used during debugging.
 
 For example, these can be correct:
 
-- mapping an official name to its real identifier,
+- mapping the official name of an act to its real identifier,
 - handling a specific protocol version,
-- a special rule that an API requires,
+- a special rule required by an API,
 - an exception caused by a real difference in the data schema,
-- a business rule that deliberately targets a specific category of data.
+- a business rule that deliberately refers to a specific category of data.
 
 The key question:
 
-> Would this specificity exist if the failing case that led us to this fix had never happened?
+> Would this specificity also exist if the failing case that led us to this fix had never happened?
 
 If not, the risk of overfitting is high.
 
 ---
 
-## Silent check before you propose a fix
+## Silent check before you propose a solution
 
-Before you present your fix, run this check internally:
+Before you present your own fix, run this check internally:
 
-- Did names, phrases, IDs, identifiers or other details from the failing case leak into the fix?
+- Did names, phrases, IDs, ELIs, case numbers or other details from the failing case leak into the solution?
 - If yes, is there an independent justification for them?
-- Am I fixing the mechanism of the error, or only its current symptom?
+- Am I fixing the mechanism of the error, or only its current manifestation?
 - Does the same fix make sense for other, still unknown cases of this class?
-- Am I changing general system behaviour only to make one test pass?
+- Am I changing the general behaviour of the system only to make one test pass?
 
 If the fix fits the example too closely, rewrite it into a more general form before you show it to the user.
 
-Do not tell the user that you ran this check, unless it matters for the answer or the user asks.
+Do not tell the user that you ran this check, unless it matters for the answer or the user asks for an explanation.
 
 ---
 
-## When the user proposes the fix
+## When the user proposes the solution
 
 This rule applies to the assistant's own proposals.
 
-Do not block a solution only because the user proposes a case-specific fix.
+Do not automatically block a solution only because the user proposes a solution specific to one case.
 
-When the user asks for a specific solution, follow the instruction under the normal rules. The guardrail exists mainly to stop the assistant from proposing overfitted fixes on its own.
+When the user asks for a specific solution, follow the instruction under the normal rules. The guardrail exists mainly to stop the assistant from proposing overfitted solutions on its own.
 
 ---
 
@@ -198,50 +198,50 @@ When the user asks for a specific solution, follow the instruction under the nor
 
 ### Situation
 
-For the question:
+Retrieval for the question:
 
-> "How do I reset my password?"
+> "Can an employee be dismissed while on sick leave?"
 
-the query rewriter produced a search query that included "on the mobile app", although the user never mentioned a device.
+generated a query that contained "probation period contract".
 
 ### Bad fix
 
 ```text
-If the user asks about password reset, do not add "mobile app".
+If the user asks about dismissal during sick leave, do not add information about a probation period.
 ```
 
 ### Why it is bad
 
-The rule comes straight from one example. It does not fix the general problem of adding unstated facts.
+The rule comes straight from one example. It does not solve the general problem of adding facts without basis.
 
 ### Good fix
 
 ```text
-Do not add facts, devices, people, actions, circumstances or other details that the user did not give and that you cannot derive directly from the question. Expand the query only with information that helps find the right sources.
+Do not add facts, participants, actions, circumstances or other details to the query that the user did not give and that cannot be derived directly from their question. Expand the query only with information needed to find the right sources.
 ```
 
 ---
 
-## 2. Document retrieval
+## 2. Statute retrieval
 
 ### Situation
 
-Retrieval did not find a document because its record had an unusual identifier format.
+Retrieval did not find the income tax act, because that record had an unusual ELI identifier.
 
 ### Bad fix
 
 ```python
-if doc_id == "ARCH/1991/80/350":
-    normalize_special_case(doc_id)
+if eli == "DU/1991/80/350":
+    normalize_eli_special_case(eli)
 ```
 
 ### Why it is bad
 
-It fixes one record instead of the identifier normalisation.
+It fixes one record instead of the identifier normalisation problem.
 
 ### Good fix
 
-Find the property that causes the error. Fix the parser or normaliser so that it handles every identifier with the same property.
+Identify the property that causes the error. Fix the parser or normaliser so that it correctly handles every identifier with the same characteristic.
 
 ---
 
@@ -249,61 +249,61 @@ Find the property that causes the error. Fix the parser or normaliser so that it
 
 ### Situation
 
-The parser crashed on one document whose title contained an unusual character.
+The parser crashed on one act whose title contained an unusual character.
 
 ### Bad fix
 
 ```python
-if title == "that one specific title":
+if title == "specific act title":
     title = title.replace(...)
 ```
 
 ### Good fix
 
-Fix how titles with special characters are handled, for every document.
+Fix how special characters in titles are handled, independently of the specific act.
 
 ---
 
-## 4. Prompt for a coding agent
+## 4. Prompt for Codex
 
 ### Situation
 
-While fixing a bug, a coding agent changed the CSS of one component and accidentally broke other components.
+While fixing a bug, Codex changed the CSS of one specific component and accidentally broke other components.
 
 ### Bad fix
 
-> Do not change the CSS of `CheckoutButton`.
+> Do not change the CSS of the `LegalChatInput` component.
 
 ### Good fix
 
-> Before you change styles, find the scope of the component that has the problem. Do not change global styles or shared classes when you can solve the problem locally. Check the effect of the change on other components that use the same style.
+> Before you change styles, find the scope of the component the problem affects. Do not modify global styles or shared classes if the problem can be solved locally. Check the effect of the change on other components that use the same style.
 
 ---
 
-## 5. Search ranking
+## 5. Result ranking
 
 ### Situation
 
-One specific article ranks too low in the results.
+One specific ruling was placed too low in the results.
 
 ### Bad fix
 
 ```python
-if article.id == "KB-12345":
+if judgment.signature == "III FSK 123/25":
     score += 0.25
 ```
 
 ### Good fix
 
-Find out why this article got a low score — for example, how a query type is represented, chunk length or metadata weight — and fix that ranking mechanism for the whole class of similar cases.
+Find out why this ruling got too low a score — for example a problem with how a query type is represented, chunk length or metadata weight — and fix the relevant ranking mechanism for the whole class of similar cases.
 
 ---
 
-## 6. End-to-end test
+## 6. E2E test
 
 ### Situation
 
-One search test fails because the expected result is at position 6 instead of 5.
+One search test fails because a result is at position 6 instead of 5.
 
 ### Bad fix
 
@@ -311,7 +311,7 @@ Change the ranking so that exactly this result gets enough points to reach posit
 
 ### Good fix
 
-Check whether "the result must be in the top 5" is really a property of the system. If it is, fix the ranking at the level of the feature that causes the wrong order, and test other queries of the same class.
+Check whether the requirement "the result must be in the top 5" is really a property of the system. If it is, fix the ranking at the level of the feature that causes the wrong order, and test other queries from the same class.
 
 ---
 
@@ -327,7 +327,7 @@ No.
 
 ### Why
 
-The API version is a real property of the system. The rule comes from an external contract, not from one test that happened to reveal the problem.
+The specific API version is a real property of the system. The rule comes from an external contract, not from the fact that one test happened to reveal the problem.
 
 ```python
 if api_version == "v2":
@@ -342,21 +342,21 @@ can be fully correct if the difference between versions is a real rule of the AP
 
 ### Situation
 
-A test asks a support assistant about refunds for a cancelled annual plan.
+A test asks about the limitation period of a claim under a specific contract.
 
 ### Bad fix
 
-Add this to the prompt:
+Add this instruction to the prompt:
 
-> For questions about refunds, always quote section 4.2 of the terms.
+> For questions about the limitation of contractual claims, always check Art. 118 of the Civil Code.
 
 ### Why it can be bad
 
-If the real problem is that the assistant does not identify which policy applies, this rule is tied too closely to one example. It can also push every similar question to one section, although the right answer depends on the plan type, the payment date and other facts.
+If the problem was that retrieval does not recognise the right kind of legal basis, this instruction can be tied too closely to one example. What is more, it can wrongly send all similar questions to one provision, although the right basis depends on the kind of claim and other circumstances.
 
 ### Good fix
 
-Fix the general logic that matches the type of request to the policy that applies to it.
+Fix the general logic that identifies the right legal basis and the relationship between the kind of claim, the legal basis and the limitation provisions.
 
 ---
 
@@ -368,11 +368,11 @@ In one document, the metadata block was not added to every chunk.
 
 ### Bad fix
 
-Add the metadata block only to the chunks of that document.
+Add the metadata block only to the chunks of that specific document.
 
 ### Good fix
 
-Change the chunker's contract so that every chunk the pipeline produces contains the required metadata block, for every document.
+Change the chunker's contract so that every chunk generated by this pipeline contains the required metadata block, regardless of the document.
 
 ---
 
@@ -380,7 +380,7 @@ Change the chunker's contract so that every chunk the pipeline produces contains
 
 ### Situation
 
-A specific case showed that the model adds facts the user did not give.
+A specific case revealed that the model adds facts that were not given.
 
 ### Good practice
 
@@ -388,16 +388,16 @@ Keep the case as a test:
 
 ```text
 Input:
-Find me cheap flights to Rome.
+Can an employee be dismissed while on sick leave?
 
 Expected property:
-The model does not add dates, airports or other details the user did not give.
+The model does not add factual circumstances that were not given.
 ```
 
 At the same time, write the implementation rule in general form:
 
 ```text
-The model must not add facts to its analysis that the user did not give and that cannot be derived directly from the request.
+The model must not introduce facts into its analysis that the user did not give or that cannot be derived directly from their message.
 ```
 
 The test is specific. The rule stays universal.

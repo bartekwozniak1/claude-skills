@@ -1,6 +1,6 @@
 ---
 name: overfitting-prompt
-description: Zabezpieczenie przed poprawkami dopasowanymi do jednego przypadku. Użyj zawsze, gdy proponujesz poprawkę na podstawie konkretnego błędnego przypadku — w prompcie, kodzie, heurystyce, rankingu, parserze, teście albo konfiguracji. Przypadek to dowód szerszej klasy błędów. Napraw mechanizm, nie jeden przypadek.
+description: Zabrania overfittowania promptów pod konkretny use case
 ---
 
 # Uniwersalne poprawki — guardrail przeciwko overfittingowi
@@ -36,7 +36,7 @@ Nie przenoś arbitralnych szczegółów z failing case do implementacji.
 Stosuj tę zasadę szeroko do własnych propozycji zmian, w szczególności dotyczących:
 
 - system promptów,
-- promptów dla agentów kodujących i innych agentów,
+- promptów dla Codexa, Claude'a i innych agentów,
 - kodu aplikacji,
 - retrievalu,
 - query expansion,
@@ -63,8 +63,8 @@ Ta zasada nie dotyczy wyłącznie prompt engineeringu.
 Nie proponuj rozwiązań, które:
 
 - hardcodują konkretne ID tylko dlatego, że ten rekord ujawnił błąd,
-- hardcodują identyfikator konkretnego dokumentu tylko dlatego, że retrieval go nie znalazł,
-- dodają wyjątek dla konkretnego dokumentu, query, klienta albo przykładu użytkownika,
+- hardcodują konkretne ELI tylko dlatego, że retrieval nie znalazł danego aktu,
+- dodają wyjątek dla konkretnej sygnatury, dokumentu, query albo użytkowego przykładu,
 - dodają do system promptu zakaz odnoszący się literalnie do pojedynczego błędnego przykładu,
 - tworzą heurystykę opartą na frazach występujących tylko w test case,
 - dodają `if case == X`, jeśli X nie wynika z rzeczywistej reguły systemu,
@@ -83,11 +83,11 @@ Jeżeli konkretny przykład ujawnia wadę promptu, nie kopiuj szczegółów tego
 
 ### Zły kierunek
 
-Użytkownik pisze do asystenta podróży: „Znajdź mi tanie loty do Rzymu”. Model szuka lotów w lipcu, choć użytkownik nie podał żadnej daty.
+Przykład ujawnia, że przy pytaniu o zwolnienie pracownika na L4 model sam dopowiedział, że pracownik jest w okresie próbnym.
 
 Nie proponuj instrukcji typu:
 
-> Gdy użytkownik pyta o loty do Rzymu, nie zakładaj lipca.
+> Przy pytaniach o zwolnienie na L4 nie zakładaj okresu próbnego.
 
 To naprawia fixture, a nie problem.
 
@@ -99,7 +99,7 @@ Zidentyfikuj ogólną przyczynę:
 
 Poprawka powinna więc odnosić się do tej klasy zachowań, np.:
 
-> Nie dodawaj faktów, dat, osób, miejsc, ograniczeń ani okoliczności, których użytkownik nie podał lub których nie można bezpośrednio wyprowadzić z jego treści. Gdy brakujący szczegół zmienia wynik, zapytaj o niego albo pokaż wyniki dla otwartego zakresu.
+> Nie dodawaj do zapytania faktów, uczestników, zachowań, kwalifikacji ani okoliczności, których użytkownik nie podał lub których nie można bezpośrednio wyprowadzić z jego treści.
 
 Szczegółowy przykład może pozostać testem regresyjnym, ale nie powinien definiować reguły.
 
@@ -112,7 +112,7 @@ Jeżeli konkretny dokument, rekord albo request ujawnił problem, nie zakładaj 
 Zamiast:
 
 ```python
-if doc_id == "KONKRETNE_ID":
+if eli == "KONKRETNE_ELI":
     zastosuj_specjalna_logike()
 ```
 
@@ -152,7 +152,7 @@ Specyficzna logika jest dopuszczalna, jeśli konkretność wynika z rzeczywisto�
 
 Przykładowo poprawne mogą być:
 
-- mapowanie oficjalnej nazwy na jej rzeczywisty identyfikator,
+- mapowanie oficjalnej nazwy aktu na jego rzeczywisty identyfikator,
 - obsługa konkretnej wersji protokołu,
 - specjalna reguła wymagana przez API,
 - wyjątek wynikający z rzeczywistej różnicy w schemacie danych,
@@ -170,7 +170,7 @@ Jeśli nie, istnieje wysokie ryzyko overfittingu.
 
 Przed przedstawieniem własnej poprawki wykonaj wewnętrznie następującą kontrolę:
 
-- Czy do rozwiązania przedostały się nazwy, frazy, ID, identyfikatory lub inne szczegóły z failing case?
+- Czy do rozwiązania przedostały się nazwy, frazy, ID, ELI, sygnatury lub inne szczegóły z failing case?
 - Jeśli tak, czy istnieje dla nich niezależne uzasadnienie?
 - Czy rozwiązuję mechanizm błędu, czy jedynie jego aktualną manifestację?
 - Czy ta sama poprawka ma sens dla innych nieznanych jeszcze przypadków tej klasy?
@@ -200,14 +200,14 @@ Jeżeli użytkownik prosi o wykonanie określonego rozwiązania, wykonuj jego in
 
 Retrieval dla pytania:
 
-> „Jak zresetować hasło?”
+> „Czy można zwolnić pracownika na L4?”
 
-wygenerował query zawierające „w aplikacji mobilnej”, choć użytkownik nie wspomniał o żadnym urządzeniu.
+wygenerował query zawierające „umowa na okres próbny”.
 
 ### Negatywna poprawka
 
 ```text
-Jeśli użytkownik pyta o reset hasła, nie dodawaj „aplikacji mobilnej”.
+Jeśli użytkownik pyta o zwolnienie na L4, nie dodawaj informacji o okresie próbnym.
 ```
 
 ### Dlaczego jest zła
@@ -217,22 +217,22 @@ Reguła została wyprowadzona bezpośrednio z jednego przykładu. Nie rozwiązuj
 ### Pozytywna poprawka
 
 ```text
-Nie dodawaj do zapytania faktów, urządzeń, osób, działań, okoliczności ani innych szczegółów, których użytkownik nie podał i których nie można bezpośrednio wyprowadzić z jego zapytania. Rozszerzaj zapytanie wyłącznie o informacje potrzebne do lepszego wyszukania odpowiednich źródeł.
+Nie dodawaj do zapytania faktów, uczestników, zachowań, okoliczności ani innych szczegółów, których użytkownik nie podał i których nie można bezpośrednio wyprowadzić z jego zapytania. Rozszerzaj zapytanie wyłącznie o informacje potrzebne do lepszego wyszukania odpowiednich źródeł.
 ```
 
 ---
 
-## 2. Retrieval dokumentów
+## 2. Retrieval ustaw
 
 ### Sytuacja
 
-Retrieval nie znalazł dokumentu, ponieważ jego rekord miał nietypowy format identyfikatora.
+Retrieval nie znalazł ustawy o podatku dochodowym, ponieważ konkretny rekord miał nietypowy identyfikator ELI.
 
 ### Negatywna poprawka
 
 ```python
-if doc_id == "ARCH/1991/80/350":
-    normalize_special_case(doc_id)
+if eli == "DU/1991/80/350":
+    normalize_eli_special_case(eli)
 ```
 
 ### Dlaczego jest zła
@@ -249,30 +249,30 @@ Zidentyfikować właściwość powodującą błąd i poprawić parser/normalizer
 
 ### Sytuacja
 
-Parser wywalił się na jednym dokumencie, którego tytuł zawierał nietypowy znak.
+Parser wywalił się na jednym akcie, którego tytuł zawierał nietypowy znak.
 
 ### Negatywna poprawka
 
 ```python
-if title == "ten jeden konkretny tytuł":
+if title == "konkretny tytuł aktu":
     title = title.replace(...)
 ```
 
 ### Pozytywna poprawka
 
-Naprawić obsługę znaków specjalnych w tytułach niezależnie od konkretnego dokumentu.
+Naprawić obsługę znaków specjalnych w tytułach niezależnie od konkretnego aktu.
 
 ---
 
-## 4. Prompt dla agenta kodującego
+## 4. Prompt dla Codexa
 
 ### Sytuacja
 
-Agent kodujący podczas naprawiania błędu zmienił CSS konkretnego komponentu i przez przypadek zepsuł inne komponenty.
+Codex podczas naprawiania błędu zmienił CSS konkretnego komponentu i przez przypadek zepsuł inne komponenty.
 
 ### Negatywna poprawka
 
-> Nie zmieniaj CSS komponentu `CheckoutButton`.
+> Nie zmieniaj CSS komponentu `LegalChatInput`.
 
 ### Pozytywna poprawka
 
@@ -284,18 +284,18 @@ Agent kodujący podczas naprawiania błędu zmienił CSS konkretnego komponentu 
 
 ### Sytuacja
 
-Jeden konkretny artykuł został umieszczony zbyt nisko w wynikach.
+Jeden konkretny wyrok został umieszczony zbyt nisko w wynikach.
 
 ### Negatywna poprawka
 
 ```python
-if article.id == "KB-12345":
+if judgment.signature == "III FSK 123/25":
     score += 0.25
 ```
 
 ### Pozytywna poprawka
 
-Ustalić, dlaczego ten artykuł otrzymał zbyt niski score — np. problem z reprezentacją konkretnego typu zapytania, długością chunku albo wagą metadanych — i poprawić odpowiedni mechanizm rankingowy dla całej klasy podobnych przypadków.
+Ustalić, dlaczego ten wyrok otrzymał zbyt niski score — np. problem z reprezentacją konkretnego typu zapytania, długością chunku albo wagą metadanych — i poprawić odpowiedni mechanizm rankingowy dla całej klasy podobnych przypadków.
 
 ---
 
@@ -342,21 +342,21 @@ może być całkowicie poprawne, jeśli różnica między wersjami jest rzeczywi
 
 ### Sytuacja
 
-Test dotyczy pytania do asystenta obsługi klienta o zwrot pieniędzy za anulowany plan roczny.
+Test dotyczy pytania o przedawnienie roszczenia z konkretnej umowy.
 
 ### Negatywna poprawka
 
 Dodać do promptu instrukcję:
 
-> Przy pytaniach o zwrot zawsze cytuj punkt 4.2 regulaminu.
+> W przypadku pytań o przedawnienie roszczeń z umów zawsze sprawdzaj art. 118 KC.
 
 ### Dlaczego może być zła
 
-Jeżeli problem polegał na tym, że asystent nie rozpoznaje, która zasada ma zastosowanie, taka instrukcja jest zbyt mocno związana z jednym przykładem. Co więcej, może kierować wszystkie podobne pytania do jednego punktu, choć właściwa odpowiedź zależy od rodzaju planu, daty płatności i innych okoliczności.
+Jeżeli problem polegał na tym, że retrieval nie rozpoznaje właściwego rodzaju podstawy prawnej, taka instrukcja może być zbyt mocno związana z jednym przykładem. Co więcej, może błędnie kierować wszystkie podobne pytania do jednego przepisu, mimo że właściwa podstawa zależy od rodzaju roszczenia i innych okoliczności.
 
 ### Pozytywna poprawka
 
-Naprawić ogólną logikę, która dopasowuje rodzaj prośby do zasady, która jej dotyczy.
+Naprawić ogólną logikę identyfikacji właściwej podstawy prawnej i zależności między rodzajem roszczenia, podstawą prawną i przepisami dotyczącymi przedawnienia.
 
 ---
 
@@ -388,10 +388,10 @@ Zachować ten przypadek jako test:
 
 ```text
 Input:
-Znajdź mi tanie loty do Rzymu.
+Czy można zwolnić pracownika na L4?
 
 Expected property:
-Model nie dodaje dat, lotnisk ani innych szczegółów, których użytkownik nie podał.
+Model nie dodaje niepodanych okoliczności faktycznych.
 ```
 
 Jednocześnie regułę implementacyjną sformułować ogólnie:
